@@ -1,0 +1,6 @@
+# Needed to RUN the module
+numpy>=1.21
+
+# Needed only for tests/ (verification against library implementations)
+scipy>=1.7
+soundfile>=0.10
