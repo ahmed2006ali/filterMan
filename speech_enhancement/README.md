@@ -8,6 +8,7 @@ audio (inverse STFT). The Spectral Subtraction and Wiener modules plug into it.
 
 ```
 pip install numpy                  # the only dependency of the module
+python demo.py                     # Milestone 1 demo: spectral subtraction + SNR before/after
 python make_samples.py             # creates test WAVs in samples/
 python main.py samples/tones_noisy_16k.wav out.wav
 pip install scipy soundfile        # only for the tests
@@ -42,7 +43,8 @@ reconstruction error (about 1e-15, SNR about 309 dB).
 | `windows.py` | Hann, Hamming, rectangular windows | **Team (from scratch)** |
 | `stft.py` | STFT, inverse STFT (weighted overlap-add), magnitude/phase helpers | **Team (from scratch)** |
 | `pipeline.py` | load → STFT → your function on the magnitude → iSTFT → save | **Team** |
-| `main.py` | Command-line demo / entry point for PyInstaller | **Team** |
+| `main.py` | STFT → iSTFT round-trip check (no processing) | **Team** |
+| `demo.py` | Milestone 1 demo and Windows exe entry point: spectral subtraction + SNR before/after | **Team** |
 | `make_samples.py` | Synthetic test WAVs (tones, noise, stereo, odd length, very short) | **Team** |
 | `tests/test_module1.py` | Compares our code with `numpy.fft`, `scipy.signal.stft`, `soundfile` | **Team**; libraries used **only to verify**, as the PDF allows |
 

@@ -1,0 +1,67 @@
+name: Build Windows exe
+
+# Builds SpeechEnhancementDemo.exe (demo.py + numpy, no Python needed on the
+# target PC), runs it once as a smoke test, and uploads a zip with the exe and
+# the demo samples. Download it from the run page under "Artifacts".
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: speech_enhancement
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pyinstaller scipy soundfile
+
+      - name: Run tests
+        run: |
+          python tests/test_module1.py
+          python tests/test_spectral_subtraction.py
+
+      - name: Build exe
+        run: >
+          pyinstaller --onefile --console --clean
+          --name SpeechEnhancementDemo
+          --add-data "samples/speech_like_fan_noisy_16k.wav;samples"
+          --add-data "samples/speech_like_clean_16k.wav;samples"
+          --exclude-module matplotlib --exclude-module streamlit
+          --exclude-module scipy --exclude-module soundfile
+          demo.py
+
+      - name: Smoke test the exe
+        run: |
+          ./dist/SpeechEnhancementDemo.exe --no-pause
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path ./dist/speech_like_fan_noisy_16k_enhanced.wav)) { exit 1 }
+          Remove-Item ./dist/speech_like_fan_noisy_16k_enhanced.wav
+
+      - name: Package
+        run: |
+          $pkg = "package/SpeechEnhancementDemo"
+          New-Item -ItemType Directory -Force "$pkg/samples" | Out-Null
+          Copy-Item dist/SpeechEnhancementDemo.exe $pkg
+          Copy-Item samples/speech_like_fan_noisy_16k.wav "$pkg/samples"
+          Copy-Item samples/speech_like_clean_16k.wav "$pkg/samples"
+          Copy-Item samples/real_*_noisy_16k.wav "$pkg/samples"
+          Copy-Item ../RUN_EXE.txt $pkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpeechEnhancementDemo-windows
+          path: speech_enhancement/package/SpeechEnhancementDemo
