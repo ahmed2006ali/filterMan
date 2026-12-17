@@ -58,6 +58,7 @@ jobs:
           Copy-Item dist/SpeechEnhancementDemo.exe $pkg
           Copy-Item samples/speech_like_fan_noisy_16k.wav "$pkg/samples"
           Copy-Item samples/speech_like_clean_16k.wav "$pkg/samples"
+          Copy-Item samples/real_*_noisy_16k.wav "$pkg/samples"
           Copy-Item ../RUN_EXE.txt $pkg
 
       - uses: actions/upload-artifact@v4

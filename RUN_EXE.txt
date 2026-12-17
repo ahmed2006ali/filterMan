@@ -16,3 +16,7 @@ No Python or packages are needed.
    Without --clean the SNR shown is only a rough estimate.
 
 Options: --out PATH, --noise-frames N, --alpha A, --floor B, --no-pause
+
+Real recordings in samples\: drag real_street_noisy_16k.wav (works well:
+steady background, then speech) or real_market_noisy_16k.wav (noise changes
+all the time, so basic spectral subtraction helps only a little) onto the exe.
