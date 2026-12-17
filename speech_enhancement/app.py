@@ -103,14 +103,30 @@ with st.sidebar:
     algorithm = st.selectbox(
         "Algorithm", ["Spectral Subtraction", "Wiener Filtering"]
     )
-    st.caption("Both methods estimate noise from the opening frames of this recording.")
-    noise_frames = st.slider(
-        "Opening frames used for noise estimate",
-        min_value=1,
-        max_value=50,
-        value=10 if algorithm == "Spectral Subtraction" else 8,
-        help="At the default 25 ms frame length, 8–10 frames are about 0.2–0.25 seconds.",
-    )
+    noise_mode = "fixed"
+    if algorithm == "Spectral Subtraction":
+        noise_mode = st.radio(
+            "Noise estimate",
+            ["fixed", "adaptive"],
+            format_func=lambda m: {
+                "fixed": "Fixed (opening frames)",
+                "adaptive": "Adaptive (tracks changing noise)",
+            }[m],
+            help="Adaptive follows noise that changes over time and does not need "
+                 "a noise-only start.",
+        )
+    if noise_mode == "fixed":
+        st.caption("Noise is estimated from the opening frames of this recording.")
+        noise_frames = st.slider(
+            "Opening frames used for noise estimate",
+            min_value=1,
+            max_value=50,
+            value=10 if algorithm == "Spectral Subtraction" else 8,
+            help="At the default 25 ms frame length, 8–10 frames are about 0.2–0.25 seconds.",
+        )
+    else:
+        st.caption("Noise is tracked in every frame (minimum tracking + simple VAD).")
+        noise_frames = 10
 
     if algorithm == "Spectral Subtraction":
         oversubtraction = st.slider(
@@ -135,6 +151,7 @@ if run:
             noise_frames=noise_frames,
             oversubtraction_factor=oversubtraction,
             spectral_floor=spectral_floor,
+            noise_mode=noise_mode,
         )
     else:
         modifier = lambda mag: wiener_modify_magnitude(
@@ -147,7 +164,7 @@ if run:
             enhanced_wav = _wav_bytes(enhanced, sample_rate)
         st.session_state["enhancement_result"] = {
             "upload_key": upload_key,
-            "algorithm": algorithm,
+            "algorithm": algorithm + (" (adaptive noise)" if noise_mode == "adaptive" else ""),
             "original": original,
             "enhanced": enhanced,
             "sample_rate": sample_rate,
@@ -199,9 +216,9 @@ if result and result["upload_key"] == upload_key:
         plt.close(fig)
 
     st.info(
-        "Noise estimation uses the first selected frames. It works best when the "
-        "recording starts with a short pause or mostly background noise; changing "
-        "noise is not tracked automatically yet."
+        "Fixed noise estimation uses the first selected frames and works best when "
+        "the recording starts with a short pause. For noise that changes over time, "
+        "choose the adaptive noise estimate (Spectral Subtraction)."
     )
     st.caption(
         "Objective SNR/MSE scoring requires a clean reference and is not calculated "

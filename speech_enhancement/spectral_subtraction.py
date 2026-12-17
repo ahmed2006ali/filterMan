@@ -11,11 +11,14 @@ import operator
 
 import numpy as np
 
+from noise_tracking import track_noise_magnitude
+
 
 __all__ = [
     "estimate_noise_magnitude",
     "spectral_subtraction",
     "make_spectral_subtractor",
+    "NOISE_MODES",
 ]
 
 
@@ -150,19 +153,32 @@ def spectral_subtraction(
     return np.maximum(observed - factor * noise, floor * observed)
 
 
+NOISE_MODES = ("fixed", "adaptive")
+
+
 def make_spectral_subtractor(
     *,
     noise_magnitude=None,
     noise_frames=10,
     oversubtraction_factor=1.5,
     spectral_floor=0.02,
+    noise_mode="fixed",
+    tracker_options=None,
 ):
     """Create a configured ``modify_magnitude`` callback for the shared pipeline.
 
     Pass ``noise_magnitude`` when a noise profile is available separately. It
     can be a one-dimensional profile shared across time or a two-dimensional
     profile matching the spectrogram. If omitted, the callback estimates noise
-    from the first ``noise_frames`` frames of the input.
+    from the input itself, depending on ``noise_mode``:
+
+    * ``"fixed"`` (default): mean of the first ``noise_frames`` frames, kept
+      for the whole recording. Best for steady noise (fan) with a short
+      noise-only start.
+    * ``"adaptive"``: a noise estimate per frame from
+      :func:`noise_tracking.track_noise_magnitude` (minimum tracking + simple
+      VAD). Follows noise that changes over time and does not need a
+      noise-only start. ``tracker_options`` is passed to that function.
 
     Example::
 
@@ -179,11 +195,17 @@ def make_spectral_subtractor(
         raise ValueError("oversubtraction_factor cannot be negative")
     if not 0.0 <= floor <= 1.0:
         raise ValueError("spectral_floor must be between 0 and 1")
+    if noise_mode not in NOISE_MODES:
+        raise ValueError("noise_mode must be one of %s" % (NOISE_MODES,))
+    options = dict(tracker_options or {})
 
     def modify_magnitude(magnitude):
+        noise = noise_magnitude
+        if noise is None and noise_mode == "adaptive":
+            noise = track_noise_magnitude(magnitude, **options)
         return spectral_subtraction(
             magnitude,
-            noise_magnitude=noise_magnitude,
+            noise_magnitude=noise,
             noise_frames=frames,
             oversubtraction_factor=factor,
             spectral_floor=floor,

@@ -25,6 +25,8 @@ from evaluation.noise_mixer import (
     mix_at_snr,
 )
 
+NOISE_TYPES = ["fan", "white", "changing", "jump"]
+
 OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "outputs")
 
 
@@ -41,12 +43,15 @@ def run_evaluation(clean_wav_path=None):
     clean_base, fs = load_or_create_clean_signal(clean_wav_path)
     save_audio(os.path.join(OUTPUT_DIR, "clean_reference.wav"), clean_base, fs)
 
-    noise_types = ["fan", "white", "changing"]
+    noise_types = NOISE_TYPES
     snr_levels = [0, 5, 10]
 
     methods = {
         "Spectral Subtraction": make_spectral_subtractor(
             noise_frames=10, oversubtraction_factor=1.5, spectral_floor=0.02
+        ),
+        "Spectral Subtraction (adaptive)": make_spectral_subtractor(
+            oversubtraction_factor=1.5, spectral_floor=0.02, noise_mode="adaptive"
         ),
         "Wiener Filter": lambda mag: wiener_modify_magnitude(
             mag, noise_frames=8, min_gain=0.05
@@ -57,7 +62,7 @@ def run_evaluation(clean_wav_path=None):
     sample_plot_data = None
 
     header = (
-        f"{'Noise':<10} | {'Target SNR':>10} | {'Method':<22} | "
+        f"{'Noise':<10} | {'Target SNR':>10} | {'Method':<32} | "
         f"{'SNR In':>8} | {'SNR Out':>8} | {'Gain (dB)':>9} | "
         f"{'SegSNR':>8} | {'MSE':>10}"
     )
@@ -78,7 +83,8 @@ def run_evaluation(clean_wav_path=None):
                 enhanced = process_signal(noisy, fs, modify_magnitude=modifier)
                 enhanced_outputs[method_name] = enhanced
 
-                safe_name = method_name.lower().replace(" ", "_")
+                safe_name = (method_name.lower().replace(" (", "_")
+                             .replace(")", "").replace(" ", "_"))
                 out_path = os.path.join(
                     OUTPUT_DIR, f"{safe_name}_{noise_type}_{target_snr}dB.wav"
                 )
@@ -103,7 +109,7 @@ def run_evaluation(clean_wav_path=None):
                 results.append(row)
 
                 print(
-                    f"{noise_type:<10} | {target_snr:>7} dB | {method_name:<22} | "
+                    f"{noise_type:<10} | {target_snr:>7} dB | {method_name:<32} | "
                     f"{snr_in:>8.2f} | {snr_out:>8.2f} | {snr_gain:>+9.2f} | "
                     f"{seg_snr:>8.2f} | {mse:>10.6f}"
                 )
@@ -125,25 +131,22 @@ def run_evaluation(clean_wav_path=None):
 
 
 def plot_snr_comparison(results):
-    noise_types = ["fan", "white", "changing"]
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.5), sharey=True)
+    noise_types = NOISE_TYPES
+    methods = []
+    for r in results:
+        if r["method"] not in methods:
+            methods.append(r["method"])
+    fig, axes = plt.subplots(1, len(noise_types), figsize=(5 * len(noise_types), 4.5),
+                             sharey=True)
 
     for ax, n_type in zip(axes, noise_types):
         sub = [r for r in results if r["noise_type"] == n_type]
         snrs = sorted(list({r["target_snr_db"] for r in sub}))
-        ss_out = [
-            r["snr_out_db"]
-            for r in sub
-            if r["method"] == "Spectral Subtraction"
-        ]
-        wiener_out = [
-            r["snr_out_db"] for r in sub if r["method"] == "Wiener Filter"
-        ]
-
         x = np.arange(len(snrs))
-        width = 0.35
-        ax.bar(x - width / 2, ss_out, width, label="Spectral Subtraction")
-        ax.bar(x + width / 2, wiener_out, width, label="Wiener Filter")
+        width = 0.8 / len(methods)
+        for i, method in enumerate(methods):
+            out = [r["snr_out_db"] for r in sub if r["method"] == method]
+            ax.bar(x + (i - (len(methods) - 1) / 2) * width, out, width, label=method)
         ax.set_title(f"{n_type.capitalize()} Noise")
         ax.set_xticks(x)
         ax.set_xticklabels([f"{s} dB" for s in snrs])
