@@ -1,0 +1,19 @@
+noise_type,target_snr_db,method,snr_in_db,snr_out_db,snr_gain_db,seg_snr_db,mse
+fan,0,Spectral Subtraction,0.0,6.87,6.87,6.94,0.006068
+fan,0,Wiener Filter,0.0,6.56,6.56,8.04,0.006518
+fan,5,Spectral Subtraction,5.0,11.22,6.22,11.27,0.003751
+fan,5,Wiener Filter,5.0,11.53,6.53,13.03,0.003491
+fan,10,Spectral Subtraction,10.0,15.75,5.75,15.82,0.001442
+fan,10,Wiener Filter,10.0,16.35,6.35,17.82,0.001256
+white,0,Spectral Subtraction,0.0,10.26,10.26,10.98,0.002629
+white,0,Wiener Filter,0.0,5.79,5.79,7.78,0.007352
+white,5,Spectral Subtraction,5.0,14.92,9.92,15.6,0.001496
+white,5,Wiener Filter,5.0,10.76,5.76,12.74,0.003895
+white,10,Spectral Subtraction,10.0,19.63,9.63,20.28,0.00059
+white,10,Wiener Filter,10.0,15.71,5.71,17.66,0.001454
+changing,0,Spectral Subtraction,0.0,8.53,8.53,10.7,0.002845
+changing,0,Wiener Filter,0.0,3.87,3.87,9.99,0.008316
+changing,5,Spectral Subtraction,5.0,13.32,8.32,15.41,0.001925
+changing,5,Wiener Filter,5.0,8.85,3.85,15.03,0.005388
+changing,10,Spectral Subtraction,10.0,18.14,8.14,20.14,0.000831
+changing,10,Wiener Filter,10.0,13.82,3.82,19.81,0.002246
