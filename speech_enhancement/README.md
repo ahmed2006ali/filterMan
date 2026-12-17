@@ -14,6 +14,22 @@ pip install scipy soundfile        # only for the tests
 python tests/test_module1.py       # 23 tests, prints the measured errors
 ```
 
+## Run the application
+
+Install the application dependencies and start Streamlit from this directory:
+
+```
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The app accepts one integer-PCM WAV recording, lets the user select either
+implemented algorithm and its basic parameters, then plays and plots the
+original and enhanced audio and offers the enhanced WAV for download. Both
+current algorithms estimate noise from the opening frames, so the estimate
+works best when the recording begins with a short pause or mostly background
+noise. Changing noise is not tracked automatically yet.
+
 `main.py` runs STFT → inverse STFT with no processing and prints the
 reconstruction error (about 1e-15, SNR about 309 dB).
 
