@@ -1,0 +1,18 @@
+SpeechEnhancementDemo.exe - Milestone 1 demo (Speech Enhancement)
+=================================================================
+
+No Python or packages are needed.
+
+1) Double-click SpeechEnhancementDemo.exe
+   It removes the fan noise from samples\speech_like_fan_noisy_16k.wav using
+   spectral subtraction, prints the SNR before and after (against the clean
+   reference samples\speech_like_clean_16k.wav), and saves
+   speech_like_fan_noisy_16k_enhanced.wav next to the exe.
+
+2) Your own file: drag a WAV file onto SpeechEnhancementDemo.exe, or run
+       SpeechEnhancementDemo.exe noisy.wav
+       SpeechEnhancementDemo.exe noisy.wav --clean clean.wav
+   The recording should start with about 0.15 s of noise only.
+   Without --clean the SNR shown is only a rough estimate.
+
+Options: --out PATH, --noise-frames N, --alpha A, --floor B, --no-pause
