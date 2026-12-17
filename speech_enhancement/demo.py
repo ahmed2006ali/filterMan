@@ -15,10 +15,14 @@ Options:
     --noise-frames N    number of first STFT frames used to estimate the noise (default 10)
     --alpha A           over-subtraction factor (default 1.5)
     --floor B           spectral floor, 0..1 (default 0.02)
+    --adaptive          track the noise in every frame (for noise that changes
+                        over time, or recordings with no noise-only start)
     --no-pause          do not wait for Enter at the end
 
-The recording should start with a short part that has only noise (about
-0.15 s or more), because the noise is estimated from the first frames.
+By default the recording should start with a short part that has only noise
+(about 0.15 s or more), because the noise is estimated from the first frames.
+With --adaptive the noise is tracked through the whole recording instead
+(minimum tracking + simple VAD, see noise_tracking.py).
 """
 
 import argparse
@@ -93,6 +97,8 @@ def parse_args(argv):
     p.add_argument("--noise-frames", type=int, default=10)
     p.add_argument("--alpha", type=float, default=1.5)
     p.add_argument("--floor", type=float, default=0.02)
+    p.add_argument("--adaptive", action="store_true",
+                   help="track changing noise in every frame instead of using the first frames")
     p.add_argument("--no-pause", action="store_true")
     return p.parse_args(argv)
 
@@ -130,14 +136,18 @@ def run(args):
     print("STFT             : %d-sample frames (%.1f ms), hop %d, n_fft %d, %s window"
           % (params["frame_len"], 1000.0 * params["frame_len"] / fs, params["hop"],
              params["n_fft"], params["window"]))
-    print("Noise estimate   : mean magnitude of the first %d frames (%.0f ms)"
-          % (args.noise_frames, 1000.0 * ((args.noise_frames - 1) * params["hop"]
-                                         + params["frame_len"]) / fs))
+    if args.adaptive:
+        print("Noise estimate   : adaptive, tracked in every frame (minimum tracking + VAD)")
+    else:
+        print("Noise estimate   : mean magnitude of the first %d frames (%.0f ms)"
+              % (args.noise_frames, 1000.0 * ((args.noise_frames - 1) * params["hop"]
+                                             + params["frame_len"]) / fs))
     print("Subtraction      : alpha = %.2f, floor = %.2f" % (args.alpha, args.floor))
 
     subtract = make_spectral_subtractor(noise_frames=args.noise_frames,
                                         oversubtraction_factor=args.alpha,
-                                        spectral_floor=args.floor)
+                                        spectral_floor=args.floor,
+                                        noise_mode="adaptive" if args.adaptive else "fixed")
     start = time.time()
     enhanced = process_signal(noisy, fs, modify_magnitude=subtract, params=params)
     elapsed = time.time() - start

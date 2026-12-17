@@ -36,6 +36,15 @@ def generate_noise(noise_type, num_samples, fs=16000, seed=42):
         air_rush = np.convolve(white, kernel, mode="same")
         return hum + 1.5 * air_rush
 
+    if noise_type == "jump":
+        # Steady noise that suddenly gets 3x louder (about +9.5 dB) after the
+        # first third, e.g. a fan switched to a higher speed or a truck
+        # passing. A noise estimate taken only from the opening frames misses
+        # the louder part.
+        gain = np.ones(num_samples)
+        gain[num_samples // 3:] = 3.0
+        return white * gain
+
     if noise_type == "changing":
         modulation = 0.6 + 0.4 * np.sin(2.0 * np.pi * 0.5 * t)
         return white * modulation

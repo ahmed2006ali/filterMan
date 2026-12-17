@@ -20,6 +20,7 @@ cd speech_enhancement
 python demo.py                                   # bundled sample, SNR vs clean reference
 python demo.py samples/real_street_noisy_16k.wav  # real street recording (estimated SNR)
 python demo.py my_noisy.wav --clean my_clean.wav # your own files
+python demo.py samples/real_market_noisy_16k.wav --adaptive  # track changing noise
 ```
 
 Other entry points:
@@ -31,6 +32,7 @@ Other entry points:
 | `python evaluation/evaluate.py` | Spectral subtraction vs. Wiener on fan / white / changing noise at 0, 5, 10 dB; CSV + plots in `evaluation/outputs/` (needs `matplotlib`) |
 | `python speech_enhancement/tests/test_module1.py` | Checks our FFT / STFT / iSTFT against `numpy.fft` and `scipy` (needs `scipy soundfile`) |
 | `python speech_enhancement/tests/test_spectral_subtraction.py` | Unit tests for spectral subtraction |
+| `python speech_enhancement/tests/test_noise_tracking.py` | Unit tests for the adaptive noise tracker |
 
 ## Sample input files
 
@@ -68,8 +70,36 @@ to verify** our results, never inside the solution.
 | Hann / Hamming windows | `speech_enhancement/windows.py` | `scipy.signal.get_window` (tests) |
 | STFT / inverse STFT (weighted overlap-add) | `speech_enhancement/stft.py` | `scipy.signal.stft`, round-trip error ≈ 1e-15 |
 | Noise estimation (mean of first frames) | `speech_enhancement/spectral_subtraction.py` | unit tests |
+| Adaptive noise tracking (minimum tracking + simple VAD) | `speech_enhancement/noise_tracking.py` | unit tests, `jump` noise in evaluation |
 | Spectral subtraction | `speech_enhancement/spectral_subtraction.py` | unit tests, SNR gain |
 | SNR | `speech_enhancement/demo.py`, `evaluation/metrics.py` | — |
 
 Default STFT settings: 25 ms frames, 50 % overlap, Hann window, FFT size =
 next power of two.
+
+## Noise that changes over time (adaptive noise estimate)
+
+The default noise estimate is the mean of the first frames, kept for the whole
+recording. It needs a noise-only start and misses noise that gets louder later.
+`noise_tracking.py` tracks the noise in every frame instead, from the noisy
+recording only (no reference): it smooths the power, tracks its minimum over the
+last 1 s, uses that minimum as a simple per-bin voice activity detector, and
+updates the noise only where there is no speech (a simplified MCRA). Turn it on
+with `--adaptive` in `demo.py`, `noise_mode="adaptive"` in
+`make_spectral_subtractor`, or the *Adaptive* option in the app.
+
+Results from `python evaluation/evaluate.py` (output SNR, 5 dB input):
+
+| Noise | Fixed estimate | Adaptive estimate |
+|---|---|---|
+| fan (steady) | 11.22 dB | 11.35 dB |
+| white (steady) | 14.92 dB | 15.28 dB |
+| jump (noise 3x louder after the first second) | 8.79 dB | 10.53 dB |
+| changing (loudness swings ±0.4 every 2 s) | 13.32 dB | 11.02 dB |
+
+Adaptive helps when the noise level changes and then stays (`jump`, about
++1.7 dB) and costs nothing on steady noise. It loses on `changing`, where the
+noise swings by about 14 dB within one second: that is as fast as speech, so the
+detector takes the rises for speech and holds the noise estimate at the quiet
+level. The Milestone 1 demo keeps the fixed estimate by default.
+
