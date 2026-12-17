@@ -52,13 +52,13 @@ Everything in this repository was written by the team. Library functions
 (`numpy.fft`, `scipy.signal.stft`, `soundfile`) are used **only in the tests,
 to verify** our results, never inside the solution.
 
-| Member | Part | Files |
-|---|---|---|
-| Member 1 | Audio I/O, FFT, windows, STFT / iSTFT, processing pipeline, demo / exe | `speech_enhancement/audio_io.py`, `fft.py`, `windows.py`, `stft.py`, `pipeline.py`, `main.py`, `demo.py`, `make_samples.py`, `tests/test_module1.py`, `.github/workflows/build-windows-exe.yml` |
-| Member 2 | Noise estimation + spectral subtraction | `speech_enhancement/spectral_subtraction.py`, `SPECTRAL_SUBTRACTION.md`, `tests/test_spectral_subtraction.py` |
-| Member 3 | Wiener filter (extra method) | `speech_enhancement/wiener.py`, `test_wiener.py` |
-| Member 4 | Evaluation: SNR, segmental SNR, MSE, noise mixer, comparison plots | `evaluation/` |
-| Member 5 | Streamlit application | `speech_enhancement/app.py` |
+| Module | Member | What it does | Files |
+|---|---|---|---|
+| Module 1 – Audio I/O, FFT & STFT/iSTFT | اياد مسعد توفيق | WAV loading/saving, radix-2 FFT, windows, STFT / inverse STFT, processing pipeline, demo + Windows exe | `speech_enhancement/audio_io.py`, `fft.py`, `windows.py`, `stft.py`, `pipeline.py`, `main.py`, `demo.py`, `make_samples.py`, `tests/test_module1.py`, `.github/workflows/build-windows-exe.yml` |
+| Module 2 – Spectral Subtraction | ابراهيم يحيى ابراهيم عبدالخالق | Noise estimation from the first frames + spectral subtraction | `speech_enhancement/spectral_subtraction.py`, `SPECTRAL_SUBTRACTION.md`, `tests/test_spectral_subtraction.py` |
+| Module 3 – Wiener Filter | احمد عبدالله عمر عبدالله | Wiener gain per bin and frame (extra method, compared with spectral subtraction) | `speech_enhancement/wiener.py`, `test_wiener.py` |
+| Module 4 – Evaluation | اسر عبدالله احمد محمد | SNR, SNR improvement, segmental SNR, MSE, noise mixer, comparison plots | `evaluation/` |
+| Module 5 – Application (GUI) | احمد علي عبدالله | Streamlit app: upload WAV, choose algorithm, listen, plots, download | `speech_enhancement/app.py` |
 
 ## From-scratch core blocks (PDF rule)
 
