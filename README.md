@@ -1,75 +1,116 @@
-# filterMan – Speech Enhancement (DSP Project 4, Milestone 1)
+# filterMan — Speech Enhancement in Python
 
-Removes stationary background noise (e.g. a fan) from speech recordings with
-**spectral subtraction** on a from-scratch **STFT / inverse STFT**, and reports
-the **SNR before and after**.
+A university team project that implements speech enhancement from scratch. It uses custom FFT/STFT components, spectral subtraction, and a Wiener filter to reduce noise in WAV recordings, with a Streamlit interface and an evaluation toolkit.
 
-## Run the demo (one double-click or one command)
+## Highlights
 
-**Windows, no Python needed:** download `SpeechEnhancementDemo-windows` from the
-latest successful run of the *Build Windows exe* workflow (Actions tab →
-run → Artifacts), unzip it, and double-click `SpeechEnhancementDemo.exe`.
-It processes the bundled sample, prints SNR before/after and saves the
-enhanced WAV next to the exe. See `RUN_EXE.txt` inside the zip for options.
+- Implements radix-2 FFT and inverse FFT, Hann/Hamming windows, and STFT/iSTFT with weighted overlap-add.
+- Estimates noise from initial frames and applies spectral subtraction to reduce stationary background noise.
+- Includes a Wiener filter for comparison with spectral subtraction.
+- Evaluates results with SNR, SNR improvement, segmental SNR, and MSE metrics.
+- Provides a Streamlit app to upload WAV files, select a method, listen to output, view plots, and download enhanced audio.
+- Includes synthetic test signals, a fan-noise demo sample, and real street and market recordings.
+- Offers a Windows demo executable through the GitHub Actions workflow.
 
-**With Python:**
+## Signal-processing flow
 
+The pipeline reads a WAV recording, analyzes overlapping windowed frames in the frequency domain, applies a noise-reduction method, then reconstructs the enhanced waveform with inverse STFT and weighted overlap-add.
+
+```mermaid
+flowchart LR
+    Input[Noisy WAV] --> IO[Audio I/O]
+    IO --> STFT[Windowing and custom STFT]
+    STFT --> Method{Enhancement method}
+    Method -->|Stationary noise| SS[Spectral subtraction]
+    Method -->|Comparison method| WF[Wiener filter]
+    SS --> ISTFT[Custom inverse STFT and overlap-add]
+    WF --> ISTFT
+    ISTFT --> Output[Enhanced WAV and evaluation]
 ```
+
+Default STFT settings are 25 ms frames, 50% overlap, a Hann window, and an FFT size rounded up to the next power of two.
+
+## Run the demo
+
+### Windows executable
+
+Download the `SpeechEnhancementDemo-windows` artifact from a successful run of the [Build Windows exe workflow](https://github.com/ahmed2006ali/filterMan/actions/workflows/build-windows-exe.yml). Unzip it and launch `SpeechEnhancementDemo.exe`. The demo processes the bundled sample, prints SNR before and after enhancement, and saves the output WAV beside the executable. The artifact includes `RUN_EXE.txt` with available options.
+
+### Python demo
+
+Install NumPy, then run the demo from the repository root:
+
+```bash
 pip install numpy
 cd speech_enhancement
-python demo.py                                   # bundled sample, SNR vs clean reference
-python demo.py samples/real_street_noisy_16k.wav  # real street recording (estimated SNR)
-python demo.py my_noisy.wav --clean my_clean.wav # your own files
+python demo.py
+python demo.py samples/real_street_noisy_16k.wav
+python demo.py my_noisy.wav --clean my_clean.wav
 ```
 
-Other entry points:
+The bundled sample is compared with its clean reference. The real street recording has no clean reference, so the displayed SNR is estimated.
 
-| Command (from the repo root unless noted) | What it shows |
-|---|---|
-| `python speech_enhancement/demo.py` | Spectral subtraction + SNR before/after (the Milestone 1 demo) |
-| `cd speech_enhancement && streamlit run app.py` | Interactive app: upload WAV, choose algorithm, listen, plots, download (needs `pip install -r speech_enhancement/requirements.txt`) |
-| `python evaluation/evaluate.py` | Spectral subtraction vs. Wiener on fan / white / changing noise at 0, 5, 10 dB; CSV + plots in `evaluation/outputs/` (needs `matplotlib`) |
-| `python speech_enhancement/tests/test_module1.py` | Checks our FFT / STFT / iSTFT against `numpy.fft` and `scipy` (needs `scipy soundfile`) |
-| `python speech_enhancement/tests/test_spectral_subtraction.py` | Unit tests for spectral subtraction |
+## Interactive app and evaluation
 
-## Sample input files
+| Command | Purpose |
+| --- | --- |
+| `cd speech_enhancement && streamlit run app.py` | Launch the interactive WAV enhancement app. Install its dependencies with `pip install -r speech_enhancement/requirements.txt` first. |
+| `python evaluation/evaluate.py` | Compare spectral subtraction and Wiener filtering on fan, white, and changing noise at 0, 5, and 10 dB. Writes CSV results and plots under `evaluation/outputs/`; requires `matplotlib`. |
 
-In `speech_enhancement/samples/`:
+## Sample recordings
 
-| File | Use |
-|---|---|
-| `speech_like_fan_noisy_16k.wav` | Demo input: voice-like signal + fan noise (hum + air) at 5 dB SNR, 0.5 s noise-only start |
-| `speech_like_clean_16k.wav` | Clean reference for the true SNR |
-| `real_street_noisy_16k.wav` | Real recording (Gesr Al Suez Street): ~4 s of steady street background, then speech. Spectral subtraction lowers the background by about 8 dB in the pauses; no clean reference, so SNR is only estimated |
-| `real_market_noisy_16k.wav` | Real recording (Gomla Market): loud, changing noise for the whole clip with no noise-only start. Shows the limit of basic spectral subtraction (non-stationary noise) |
-| `tones_*.wav`, `stereo_44k.wav`, `chirp_odd_8k.wav`, `short_150_samples.wav` | Test signals for the STFT / audio I/O tests |
+Samples are located in `speech_enhancement/samples/` and are generated by `speech_enhancement/make_samples.py`.
 
-All samples are generated by `speech_enhancement/make_samples.py`.
+| File | Purpose |
+| --- | --- |
+| `speech_like_fan_noisy_16k.wav` | Voice-like demo signal mixed with fan noise at 5 dB SNR, with a 0.5-second noise-only lead-in. |
+| `speech_like_clean_16k.wav` | Clean reference used to calculate the demo’s true SNR. |
+| `real_street_noisy_16k.wav` | Street recording with steady background noise followed by speech. |
+| `real_market_noisy_16k.wav` | Market recording with changing background noise throughout. |
+| `tones_*.wav`, `stereo_44k.wav`, `chirp_odd_8k.wav`, `short_150_samples.wav` | Test inputs for STFT and audio I/O behavior. |
 
-## Who wrote what
+## Tests
 
-Everything in this repository was written by the team. Library functions
-(`numpy.fft`, `scipy.signal.stft`, `soundfile`) are used **only in the tests,
-to verify** our results, never inside the solution.
+The repository includes checks for the custom transform pipeline and spectral subtraction:
 
-| Module | Member | What it does | Files |
-|---|---|---|---|
-| Module 1 – Audio I/O, FFT & STFT/iSTFT | اياد مسعد توفيق | WAV loading/saving, radix-2 FFT, windows, STFT / inverse STFT, processing pipeline, demo + Windows exe | `speech_enhancement/audio_io.py`, `fft.py`, `windows.py`, `stft.py`, `pipeline.py`, `main.py`, `demo.py`, `make_samples.py`, `tests/test_module1.py`, `.github/workflows/build-windows-exe.yml` |
-| Module 2 – Spectral Subtraction | ابراهيم يحيى ابراهيم عبدالخالق | Noise estimation from the first frames + spectral subtraction | `speech_enhancement/spectral_subtraction.py`, `SPECTRAL_SUBTRACTION.md`, `tests/test_spectral_subtraction.py` |
-| Module 3 – Wiener Filter | احمد عبدالله عمر عبدالله | Wiener gain per bin and frame (extra method, compared with spectral subtraction) | `speech_enhancement/wiener.py`, `test_wiener.py` |
-| Module 4 – Evaluation | اسر عبدالله احمد محمد | SNR, SNR improvement, segmental SNR, MSE, noise mixer, comparison plots | `evaluation/` |
-| Module 5 – Application (GUI) | احمد علي عبدالله | Streamlit app: upload WAV, choose algorithm, listen, plots, download | `speech_enhancement/app.py` |
+```bash
+python speech_enhancement/tests/test_module1.py
+python speech_enhancement/tests/test_spectral_subtraction.py
+```
 
-## From-scratch core blocks (PDF rule)
+The transform tests compare results with NumPy/SciPy reference implementations; these libraries are used in the tests for verification, not in the custom solution code.
 
-| Block | Where | Verified against |
-|---|---|---|
-| FFT / inverse FFT (radix-2) | `speech_enhancement/fft.py` | `numpy.fft` (tests) |
-| Hann / Hamming windows | `speech_enhancement/windows.py` | `scipy.signal.get_window` (tests) |
-| STFT / inverse STFT (weighted overlap-add) | `speech_enhancement/stft.py` | `scipy.signal.stft`, round-trip error ≈ 1e-15 |
-| Noise estimation (mean of first frames) | `speech_enhancement/spectral_subtraction.py` | unit tests |
-| Spectral subtraction | `speech_enhancement/spectral_subtraction.py` | unit tests, SNR gain |
-| SNR | `speech_enhancement/demo.py`, `evaluation/metrics.py` | — |
+## Project structure
 
-Default STFT settings: 25 ms frames, 50 % overlap, Hann window, FFT size =
-next power of two.
+```text
+.
+├── .github/workflows/       # Windows demo executable build
+├── evaluation/              # Metrics, noise mixer, comparison plots
+└── speech_enhancement/
+    ├── app.py               # Streamlit interface
+    ├── audio_io.py          # WAV loading and saving
+    ├── demo.py              # Command-line demo and SNR output
+    ├── fft.py               # Radix-2 FFT and inverse FFT
+    ├── pipeline.py          # Signal-processing pipeline
+    ├── spectral_subtraction.py
+    ├── stft.py              # STFT and inverse STFT
+    ├── wiener.py            # Wiener filter
+    ├── windows.py           # Hann and Hamming windows
+    └── samples/             # Demo, real-world, and test recordings
+```
+
+## Team contributions
+
+This university project was developed as a team, with work divided across signal processing, evaluation, and application modules.
+
+| Module | Contributor | Responsibility |
+| --- | --- | --- |
+| Audio I/O, FFT, STFT/iSTFT | اياد مسعد توفيق | WAV I/O, radix-2 FFT, windows, transforms, pipeline, demo, and Windows executable workflow |
+| Spectral subtraction | ابراهيم يحيى ابراهيم عبدالخالق | Initial-frame noise estimation and spectral subtraction |
+| Wiener filter | احمد عبدالله عمر عبدالله | Per-bin, per-frame Wiener gain |
+| Evaluation | اسر عبدالله احمد محمد | SNR metrics, noise mixing, and algorithm comparison plots |
+| Streamlit app | احمد علي عبدالله | Upload, method selection, listening, plots, and download flow |
+
+## Implementation notes
+
+The FFT, inverse FFT, windows, STFT, inverse STFT, noise estimation, and spectral subtraction are implemented in the project. NumPy and SciPy reference functions are used by tests to check the custom implementations. The STFT round-trip tests report reconstruction error around `1e-15`.
